@@ -21,13 +21,21 @@ CREATE TABLE users (
     phone VARCHAR(15) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     full_name VARCHAR(100) NOT NULL,
-    id_number VARCHAR(20) UNIQUE,
+    id_number_encrypted TEXT,
+    id_number_hash CHAR(64) UNIQUE,
+    id_number_last4 VARCHAR(4),
     role VARCHAR(20) NOT NULL DEFAULT 'TENANT',
     is_active BOOLEAN NOT NULL DEFAULT true,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
-    CONSTRAINT check_users_role CHECK (role IN ('ADMIN', 'TENANT'))
+    CONSTRAINT check_users_role CHECK (role IN ('ADMIN', 'TENANT')),
+    CONSTRAINT check_users_id_number_hash CHECK (id_number_hash IS NULL OR id_number_hash ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT check_users_id_number_last4 CHECK (id_number_last4 IS NULL OR id_number_last4 ~ '^\d{4}$'),
+    CONSTRAINT check_users_id_number_consistency CHECK (
+        (id_number_encrypted IS NULL AND id_number_hash IS NULL AND id_number_last4 IS NULL)
+        OR (id_number_encrypted IS NOT NULL AND id_number_hash IS NOT NULL AND id_number_last4 IS NOT NULL)
+    )
 );
 
 CREATE TRIGGER trg_users_updated_at
