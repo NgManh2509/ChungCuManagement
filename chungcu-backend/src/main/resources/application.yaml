@@ -1,0 +1,78 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+
+spring:
+  application:
+    name: chungcu-backend
+  profiles:
+    default: dev
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:${POSTGRES_BIND_IP:127.0.0.1}}:${POSTGRES_PORT:5432}/${POSTGRES_DB:chungcu_management}?sslmode=${DB_SSL_MODE:prefer}&TimeZone=${TZ:Asia/Ho_Chi_Minh}
+    username: ${APP_DB_USER}
+    password: ${APP_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: chungcu-app-pool
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 20000
+      idle-timeout: 300000
+      max-lifetime: 1800000
+      auto-commit: false
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: ${TZ:Asia/Ho_Chi_Minh}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    user: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    baseline-on-migrate: true
+    baseline-version: "1"
+    validate-on-migrate: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 25MB
+  jackson:
+    time-zone: ${TZ:Asia/Ho_Chi_Minh}
+    default-property-inclusion: non_null
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  security:
+    pii-encryption-key: ${PII_ENCRYPTION_KEY}
+    pii-hmac-pepper: ${PII_HMAC_PEPPER}
+    jwt:
+      secret: ${JWT_SECRET}
+      issuer: chungcu-backend
+      access-token-ttl: 15m
+      refresh-token-ttl: 7d
+    lockout:
+      max-failed-attempts: 5
+      lock-duration: 15m
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
